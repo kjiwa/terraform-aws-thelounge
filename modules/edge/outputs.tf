@@ -24,6 +24,6 @@ output "fqdn" {
 }
 
 output "vpc_origin_id" {
-  description = "ID of the CloudFront VPC origin. Null when enable_public_ipv4 is true (no VPC origin exists)."
-  value       = one(aws_cloudfront_vpc_origin.this[*].id)
+  description = "ID of the CloudFront VPC origin serving chat, as last repointed. Null when enable_public_ipv4 is true (no VPC origin exists)."
+  value       = one([for repoint in module.repoint : repoint.vpc_origin_ids["chat"]])
 }

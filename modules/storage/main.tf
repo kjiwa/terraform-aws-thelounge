@@ -3,7 +3,7 @@ locals {
 }
 
 module "data_volume" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/data-volume?ref=468f70d4badd254fb0bad2c5557c80c39a7f05ce" # v0.5.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/data-volume?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
 
   name_prefix   = local.name_prefix
   az            = var.az

@@ -9,9 +9,5 @@ terraform {
       # us-east-1, regardless of this module's default region.
       configuration_aliases = [aws.us_east_1]
     }
-    archive = {
-      source  = "hashicorp/archive"
-      version = ">= 2.4"
-    }
   }
 }

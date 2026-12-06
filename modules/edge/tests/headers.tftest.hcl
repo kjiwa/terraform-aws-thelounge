@@ -2,6 +2,9 @@ mock_provider "aws" {
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012", arn = "arn:aws:iam::123456789012:user/test" }
   }
+  mock_data "aws_instances" {
+    defaults = { ids = ["i-0123456789abcdef0"] }
+  }
   mock_data "aws_partition" {
     defaults = { partition = "aws" }
   }
@@ -50,6 +53,7 @@ variables {
   zone_id     = "Z0123456789"
   active      = true
   region      = "us-east-1"
+  asg_name    = "thelounge-test"
 }
 
 run "every_edge_owned_behavior_carries_the_security_headers_policy" {
