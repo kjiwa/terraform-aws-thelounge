@@ -1,4 +1,4 @@
-data "aws_region" "default" {}
+data "aws_region" "current" {}
 
 module "network" {
   source = "./modules/network"
@@ -50,7 +50,7 @@ module "compute" {
   rightsize_schedule         = var.rightsize_schedule
   rightsize_min_uptime_hours = var.rightsize_min_uptime_hours
   eip_allocation_id          = module.network.eip_allocation_id
-  region                     = data.aws_region.default.region
+  region                     = data.aws_region.current.region
   llm_gateway_function_arn   = one(module.llm_gateway[*].function_arn)
 }
 
@@ -75,7 +75,7 @@ module "edge" {
   hostname             = var.hostname
   zone_id              = var.zone_id
   active               = var.active
-  region               = data.aws_region.default.region
+  region               = data.aws_region.current.region
   enable_public_ipv4   = var.enable_public_ipv4
   public_origin_domain = module.network.eip_public_dns
 
@@ -98,7 +98,7 @@ module "monitoring" {
 # Not with ami_ids: a pin is the operator's, so nothing may move it.
 module "ami_updater" {
   count  = var.ami_ids == null ? 1 : 0
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=v0.4.0"
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=468f70d4badd254fb0bad2c5557c80c39a7f05ce" # v0.5.0
 
   name_prefix         = "thelounge-${var.env}"
   asg_name            = module.compute.asg_name
@@ -140,7 +140,7 @@ module "status" {
     resource_count        = module.storage.backup_resource_count
     remote_retention_days = module.storage.backup_remote_retention_days
     region                = var.backup_region
-    copy_vault_arn        = module.storage.backup_copy_vault_arn == null ? "" : module.storage.backup_copy_vault_arn
+    copy_vault_arn        = module.storage.backup_copy_vault_arn
     dest_reader_role_arn  = local.backup_dest_reader_role_arn
   }
 }

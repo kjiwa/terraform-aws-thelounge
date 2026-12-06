@@ -5,6 +5,9 @@ mock_provider "aws" {
   mock_data "aws_region" {
     defaults = { region = "us-east-1", name = "us-east-1" }
   }
+  mock_data "aws_partition" {
+    defaults = { partition = "aws", dns_suffix = "amazonaws.com" }
+  }
   mock_data "aws_availability_zones" {
     defaults = { names = ["us-east-1a", "us-east-1b"] }
   }
@@ -286,6 +289,46 @@ run "rejects_cross_account_without_account_id" {
     backup = { mode = "cross_account" }
   }
   expect_failures = [var.backup]
+}
+
+run "rejects_cross_account_with_null_account_id" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    backup = { mode = "cross_account", account_id = null }
+  }
+  expect_failures = [var.backup]
+}
+
+run "empty_account_id_outside_cross_account_plans" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    backup = { mode = "cross_region", account_id = "" }
+  }
+}
+
+run "status_gets_null_vault_arns_outside_cross_account" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    backup = { mode = "local", account_id = "" }
+    status = { enabled = true }
+  }
+
+  assert {
+    condition     = length(module.status) == 1 && local.backup_dest_reader_role_arn == null && module.storage.backup_copy_vault_arn == null
+    error_message = "The status module's copy_vault_arn and dest_reader_role_arn must be null, not an empty string, outside cross_account."
+  }
 }
 
 run "rejects_disk_alarm_out_of_range" {
