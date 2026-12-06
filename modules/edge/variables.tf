@@ -15,12 +15,17 @@ variable "zone_id" {
 }
 
 variable "active" {
-  description = "Whether the environment is awake. When false, the instance ASG is scaled to zero, so the VPC origin's instance lookup is skipped entirely rather than run against an empty ASG, and the repoint Lambda's schedule is disabled."
+  description = "Whether the environment is awake. When false, the instance ASG is scaled to zero, so the distribution's private-DNS lookup is skipped rather than run against an empty ASG, and the repoint Lambda's rules are disabled. Waking is one apply: the VPC origins keep their placeholder target until the Lambda repoints them."
   type        = bool
 }
 
 variable "region" {
-  description = "AWS region the instance and VPC origin live in. Used to build the instance ARN (arn:aws:ec2:<region>:<account>:instance/<id>) from the instance ID returned by the aws_instances lookup."
+  description = "AWS region the instance and VPC origin live in. Passed to the repoint module for its SSM parameters and Lambda."
+  type        = string
+}
+
+variable "asg_name" {
+  description = "Name of the Auto Scaling group whose running instance the VPC origins target. Pass the compute module's output so a first apply waits for the group."
   type        = string
 }
 
@@ -37,7 +42,7 @@ variable "public_origin_domain" {
 }
 
 variable "vpc_origin_generation" {
-  description = "Suffixes the VPC origin's name, which CloudFront requires to be unique per account (see the lifecycle block in vpc_origin.tf for why a name change is what forces a clean replacement). Bump to force one."
+  description = "Suffixes the VPC origin's name, which CloudFront requires to be unique per account; a new name forces a clean replacement. Bump to force one."
   type        = number
   default     = 3
 }

@@ -5,6 +5,9 @@ mock_provider "aws" {
   mock_data "aws_region" {
     defaults = { region = "us-east-1", name = "us-east-1" }
   }
+  mock_data "aws_instances" {
+    defaults = { ids = ["i-0123456789abcdef0"] }
+  }
   mock_data "aws_partition" {
     defaults = { partition = "aws", dns_suffix = "amazonaws.com" }
   }

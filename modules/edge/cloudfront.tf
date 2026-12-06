@@ -28,7 +28,7 @@ resource "aws_cloudfront_distribution" "this" {
       domain_name = local.instance_private_dns
 
       vpc_origin_config {
-        vpc_origin_id            = nonsensitive(aws_ssm_parameter.vpc_origin_chat[0].value)
+        vpc_origin_id            = module.repoint[0].vpc_origin_ids["chat"]
         origin_read_timeout      = 60
         origin_keepalive_timeout = 60
       }
@@ -55,8 +55,8 @@ resource "aws_cloudfront_distribution" "this" {
   }
 
   # Status facts API origin, same instance as above, port 9001 instead of 9000 --
-  # see vpc_origin.tf's aws_cloudfront_vpc_origin.status for why this is a
-  # second origin rather than a second path on the first one.
+  # see repoint.tf for why this is a second origin rather than a second path
+  # on the first one.
   dynamic "origin" {
     for_each = var.enable_public_ipv4 ? [] : [1]
     content {
@@ -64,7 +64,7 @@ resource "aws_cloudfront_distribution" "this" {
       domain_name = local.instance_private_dns
 
       vpc_origin_config {
-        vpc_origin_id            = nonsensitive(aws_ssm_parameter.vpc_origin_status[0].value)
+        vpc_origin_id            = module.repoint[0].vpc_origin_ids["status"]
         origin_read_timeout      = 60
         origin_keepalive_timeout = 60
       }

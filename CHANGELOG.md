@@ -2,6 +2,21 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and the project follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor release may include breaking changes.
 
+## [2.5.0] - 2026-12-06
+
+### Changed
+
+- The CloudFront VPC origins, their id parameters and the repoint Lambda (IAM, schedule and instance-running rules, log group) come from terraform-aws-keel v0.6.1 `vpc-origin-repoint`, pinned by commit SHA. `modules/edge/lambda` and its Python tests are gone; the Lambda is keel's and bounds its runtime against the invocation deadline. Names are unchanged. `enable_public_ipv4` still creates none of it.
+- keel `data-volume`, `ami-updater` and the `examples/minimal` calls move to v0.6.1.
+- The edge module takes `asg_name`, wired from the compute module. The lookup of the instance for the origins' `domain_name` now selects by that group instead of the `Project` tag.
+- The `archive` provider is no longer declared by `edge`; keel's module requires it.
+
+### Upgrade
+
+- Run `terraform init -upgrade`.
+- Every repoint resource moves into `module.repoint[0]` through `moved` blocks. The plan must show those moves and the Lambda's in-place update (new code, environment and role policy), and no destroy or replace; stop if it shows one.
+- Waking a sleeping environment is still one apply: the module is called with `require_instance = false`, so a plan with no instance succeeds.
+
 ## [2.4.0] - 2026-12-05
 
 ### Changed

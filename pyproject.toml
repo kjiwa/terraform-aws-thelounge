@@ -1,6 +1,5 @@
 [tool.pytest.ini_options]
 testpaths = [
-  "modules/edge/lambda",
   "modules/llm-gateway/lambda",
   "modules/status/tests",
 ]

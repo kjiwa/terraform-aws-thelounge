@@ -5,8 +5,8 @@ The status page itself (shell, panels, history) is the status-page core
 (modules/status); its plugin calls this endpoint with the caller's
 token and renders the release, service and database facts below. There is no
 reverse proxy in this stack, so a second path on the same hostname means a
-second origin, not a second route on an existing server -- see the module
-docstring in edge/lambda/repoint.py for how the two origins are kept
+second origin, not a second route on an existing server -- keel's
+vpc-origin-repoint module (modules/edge/repoint.tf) keeps the two origins
 following the same Spot instance.
 
 Gate: "signed in to The Lounge" is defined exactly the way The Lounge itself

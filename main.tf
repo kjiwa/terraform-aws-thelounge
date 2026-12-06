@@ -76,6 +76,7 @@ module "edge" {
   zone_id              = var.zone_id
   active               = var.active
   region               = data.aws_region.current.region
+  asg_name             = module.compute.asg_name
   enable_public_ipv4   = var.enable_public_ipv4
   public_origin_domain = module.network.eip_public_dns
 
@@ -98,7 +99,7 @@ module "monitoring" {
 # Not with ami_ids: a pin is the operator's, so nothing may move it.
 module "ami_updater" {
   count  = var.ami_ids == null ? 1 : 0
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=468f70d4badd254fb0bad2c5557c80c39a7f05ce" # v0.5.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
 
   name_prefix         = "thelounge-${var.env}"
   asg_name            = module.compute.asg_name

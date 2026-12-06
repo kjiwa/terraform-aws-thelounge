@@ -5,7 +5,6 @@ name: python
 on:
   pull_request:
     paths:
-      - 'modules/edge/lambda/**'
       - 'modules/llm-gateway/lambda/**'
       - 'modules/status/plugin/**'
       - 'modules/status/tests/**'
@@ -14,7 +13,6 @@ on:
   push:
     branches: [main, master]
     paths:
-      - 'modules/edge/lambda/**'
       - 'modules/llm-gateway/lambda/**'
       - 'modules/status/plugin/**'
       - 'modules/status/tests/**'
