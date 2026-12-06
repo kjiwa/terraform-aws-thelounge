@@ -2,6 +2,23 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and the project follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor release may include breaking changes.
 
+## [2.4.0] - 2026-12-05
+
+### Changed
+
+- terraform-aws-keel v0.5.0 (`data-volume`, `ami-updater`) and terraform-aws-status-page v0.13.0 (`status`, `availability`, `host-alarms`), pinned by commit SHA with the tag in a comment.
+- `backup.account_id` defaults to `null` instead of `""`, and the status module receives `null` instead of `""` for `copy_vault_arn` and `dest_reader_role_arn` outside `cross_account`, as status-page v0.13.0 requires. `""` for `backup.account_id` is still accepted outside `cross_account`; `cross_account` without a 12-digit ID fails as before.
+- The `archive` provider constraint is a floor, `>= 2.4`, in `app-delivery`, `edge` and `llm-gateway`.
+- The region data source is labelled `current`; no resource address changes.
+- `examples/minimal` pins keel v0.5.0, drops the `aws.us_east_1` alias from keel's `dns` call, and pins Terraform `~> 1.15` and AWS provider 6.74.0.
+
+### Upgrade
+
+- Run `terraform init -upgrade`.
+- The plan updates the `ami-updater` Lambda and log group in place (bounded AWS calls, `METRIC_NAMESPACE`, 30-day log retention); the backup role detaches the two AWS Backup S3 policies, which keel v0.5.0 attaches only with `s3_recovery_enabled`, and the KMS key policies are rebuilt without a rendered change in the `aws` partition.
+- With `status.enabled`, the plan adds versioning and SSE-S3 encryption on the status assets bucket and updates both status-page Lambdas' code and role policies in place; the `codedeploy:...:deployment:*` IAM resource goes.
+- A cached `/public` response keeps the old payload shape for up to 300 s after the apply.
+
 ## [2.3.2] - 2026-11-22
 
 ### Added

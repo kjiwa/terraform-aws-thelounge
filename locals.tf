@@ -41,17 +41,17 @@ locals {
   })
 
   catchup_enabled = var.catchup.enabled
-  catchup_region  = var.catchup.region != "" ? var.catchup.region : data.aws_region.default.region
+  catchup_region  = var.catchup.region != "" ? var.catchup.region : data.aws_region.current.region
   catchup_plugin  = "thelounge-plugin-catchup"
 
   # thelounge-vault-reader is a fixed name in the backup account (keel's
   # backup-vault-account module), so its ARN is constructed the same way the
   # destination vault ARN is: a name contract, not cross-account remote state.
-  # Empty except under cross_account, matching when the status Lambda assumes it.
+  # Null except under cross_account, matching when the status Lambda assumes it.
   backup_dest_reader_role_arn = (
     var.backup.mode == "cross_account"
     ? "arn:aws:iam::${var.backup.account_id}:role/thelounge-vault-reader"
-    : ""
+    : null
   )
 
   # Panels the static status shell hides before its first data fetch resolves
@@ -75,7 +75,7 @@ locals {
     (local.catchup_plugin) = merge({
       provider       = var.catchup.provider
       function       = one(module.llm_gateway[*].function_name)
-      region         = data.aws_region.default.region
+      region         = data.aws_region.current.region
       maxWindowHours = var.catchup.max_window_hours
     }, var.catchup.time_zone != "" ? { timeZone = var.catchup.time_zone } : {})
   } : {}

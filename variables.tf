@@ -197,7 +197,7 @@ variable "backup" {
     schedule              = optional(string, "cron(0 3 * * ? *)")
     retention_days        = optional(number, 7)
     remote_retention_days = optional(number, 0)
-    account_id            = optional(string, "")
+    account_id            = optional(string)
     dest_vault_name       = optional(string, "thelounge-backup")
   })
   default = {}

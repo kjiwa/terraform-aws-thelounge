@@ -60,5 +60,5 @@ output "instance_role_arn" {
 
 output "region" {
   description = "AWS region of the default provider, where the workload runs."
-  value       = data.aws_region.default.region
+  value       = data.aws_region.current.region
 }
