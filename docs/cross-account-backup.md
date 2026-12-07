@@ -176,11 +176,11 @@ A deployment that started on `local` or `cross_region` needs one extra step betw
 
 The `aws/ebs` key's policy is immutable and cannot be shared across accounts, so AWS will not copy a snapshot the destination cannot decrypt. There is no re-key-in-place API and the volume is `prevent_destroy`, so the volume is replaced out-of-band rather than by an ordinary apply.
 
-Set `backup.mode = "cross_account"` (step 4) and apply just the key before touching the volume; a full plan errors on the volume otherwise, which is `prevent_destroy` working:
+Set `backup.mode = "cross_account"` (step 4) and apply just the key and its alias before touching the volume; a full plan errors on the volume otherwise, which is `prevent_destroy` working:
 
 ```sh
 export AWS_PROFILE=<workload-account-admin>
-terraform -chdir=<root> apply -target=module.thelounge.module.storage.module.data_volume.aws_kms_key.data
+terraform -chdir=<root> apply -target=module.thelounge.module.storage.module.data_volume.aws_kms_alias.data
 ```
 
 Adjust the `module.thelounge` prefix to the name your root gives the module. Then snapshot, re-encrypt, restore, and adopt:
