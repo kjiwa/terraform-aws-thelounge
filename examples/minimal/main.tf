@@ -1,5 +1,5 @@
 module "dns" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/dns?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/dns?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
 
   name_prefix = "thelounge"
   domains     = { (var.domain_name) = {} }
@@ -18,7 +18,7 @@ module "thelounge" {
 }
 
 module "audit" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/audit?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/audit?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
 
   name_prefix            = "thelounge"
   metric_namespace       = "TheLoungeAudit"
@@ -32,7 +32,7 @@ module "audit" {
 }
 
 module "finops" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/finops?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/finops?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
 
   name_prefix = "thelounge"
   alert_email = var.alert_email

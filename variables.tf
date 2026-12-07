@@ -57,15 +57,31 @@ variable "cpu_credits" {
   }
 }
 
-variable "instance_requirements" {
-  description = "Wholesale override of the ASG instance spec (vCPU/memory floor, per-arch allowed types). Null (default) derives a spec sized for The Lounge's idle footprint."
+variable "memory_mib" {
+  description = "Bounds in MiB on the instance's memory, each a power of two. The group launches the cheapest t4g, t3 or t3a pool with at least the current floor, and the fit watchdog moves the floor between min and max as measured memory use demands, replacing the instance each time. The default spans t4g.nano to t4g.small, the largest type the group allows, so max may not exceed 2048. Terraform sets only the starting floor, so a later change to min does not move a running group."
   type = object({
-    vcpu_min             = number
-    memory_mib_min       = number
-    allowed_types_arm64  = list(string)
-    allowed_types_x86_64 = list(string)
+    min = number
+    max = number
   })
-  default = null
+  default = {
+    min = 512
+    max = 2048
+  }
+
+  validation {
+    condition     = alltrue([for bound in [var.memory_mib.min, var.memory_mib.max] : contains([for k in range(9, 21) : pow(2, k)], bound)])
+    error_message = "memory_mib.min and memory_mib.max must each be a power of two of at least 512, because the fit watchdog doubles and halves the floor."
+  }
+
+  validation {
+    condition     = var.memory_mib.min <= var.memory_mib.max
+    error_message = "memory_mib.min must not exceed memory_mib.max."
+  }
+
+  validation {
+    condition     = var.memory_mib.max <= 2048
+    error_message = "memory_mib.max must not exceed 2048, the memory of the largest allowed type (small); a larger floor would match no type and the group could not launch."
+  }
 }
 
 variable "ami_ids" {

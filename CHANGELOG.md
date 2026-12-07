@@ -2,6 +2,27 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and the project follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor release may include breaking changes.
 
+## [3.0.0] - 2026-12-06
+
+### Breaking
+
+- `instance_requirements` is replaced by `memory_mib = { min, max }` (default `{ min = 512, max = 2048 }`), each bound a power of two of at least 512 with `max` at most 2048. The vCPU floor and type allow-lists (`t4g.nano` to `t4g.small`, `t3` and `t3a` nano to small) are no longer configurable.
+
+### Added
+
+- A fit watchdog on the instance (`thelounge-fit-watchdog`, every five minutes) moves the group's memory floor between the `memory_mib` bounds as measured memory use demands, replacing the instance each time. It asks keel's `memory-floor` Lambda, the only holder of the autoscaling permissions, and tells the ops topic of each move and when `memory_mib.max` is reached. Terraform ignores the floor the watchdog moves.
+- The instance role may invoke that one function and publish to the ops topic.
+
+### Changed
+
+- terraform-aws-keel v0.9.0 for every call and the vendored scripts: `memory-fit-check.sh` is new, and `common.sh` and `rightsize-check.sh` move from v0.3.0 (the rightsize check bounds its AWS calls with timeouts).
+
+### Upgrade
+
+- Run `terraform init -upgrade`.
+- Replace any `instance_requirements` with `memory_mib`: `memory_mib_min` becomes `memory_mib.min`, and `vcpu_min` and the type lists are fixed.
+- The launch templates change, so the plan replaces the instance and the site is down for the length of a replacement. The group's override gains a memory ceiling in place. The plan must show the new `memory_floor` module and no destroy of the data volume, distribution or VPC origins; the repoint Lambda moves both origins to the new instance.
+
 ## [2.5.0] - 2026-12-06
 
 ### Changed

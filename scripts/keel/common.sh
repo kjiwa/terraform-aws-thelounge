@@ -4,10 +4,10 @@
 # because POSIX sh has no `local`.
 # shellcheck shell=sh
 
-log() { echo "[${LOG_PREFIX:-script}] $*" >&2; }
+log() { printf '%s\n' "[${LOG_PREFIX:-script}] $*" >&2; }
 
 die() {
-  echo "[${LOG_PREFIX:-script}] ERROR: $*" >&2
+  printf '%s\n' "[${LOG_PREFIX:-script}] ERROR: $*" >&2
   exit 1
 }
 
@@ -33,17 +33,17 @@ usage() {
   exit 2
 }
 
-# $AWS_REGION wins; otherwise primary_region from the tfvars file $1;
-# otherwise us-east-1.
+# $AWS_REGION wins; otherwise the first primary_region in the tfvars file $1,
+# or us-east-1 when it has none. Fails when $1 cannot be read.
 resolve_region() {
   if [ -n "${AWS_REGION:-}" ]; then
-    echo "$AWS_REGION"
+    printf '%s\n' "$AWS_REGION"
     return 0
   fi
   _resolve_region_value="$(sed -n \
-    's/^[[:space:]]*primary_region[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' \
-    "$1" 2>/dev/null | head -n 1)"
-  echo "${_resolve_region_value:-us-east-1}"
+    '/^[[:space:]]*primary_region[[:space:]]*=[[:space:]]*"[^"]*"/{s/^[^"]*"\([^"]*\)".*/\1/p;q;}' \
+    "$1")" || return 1
+  printf '%s\n' "${_resolve_region_value:-us-east-1}"
 }
 
 # aws_as PROFILE ARGS...: runs `aws ARGS...` with AWS_PROFILE set to PROFILE
@@ -57,5 +57,5 @@ aws_as() {
     aws "$@"
   fi
 }
-# Vendored from terraform-aws-keel v0.3.0, scripts/common.sh. Do not edit here: change
+# Vendored from terraform-aws-keel v0.9.0, scripts/common.sh. Do not edit here: change
 # keel and re-vendor. scripts/check-keel-drift.sh fails when this copy differs.

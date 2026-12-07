@@ -14,6 +14,10 @@ readonly CONFIG_BUCKET="${config_bucket}"
 readonly ASG_NAME="${asg_name}"
 readonly RIGHTSIZE_SCHEDULE="${rightsize_schedule}"
 readonly RIGHTSIZE_MIN_UPTIME_HOURS="${rightsize_min_uptime_hours}"
+readonly MEMORY_MIB_MIN="${memory_mib_min}"
+readonly MEMORY_MIB_MAX="${memory_mib_max}"
+readonly MEMORY_FLOOR_FUNCTION="${memory_floor_function}"
+readonly ALARM_TOPIC_ARN="${alarm_topic_arn}"
 
 readonly CONFIG_PREFIX="config"
 readonly ARTIFACT_PREFIX="artifacts"
@@ -230,6 +234,7 @@ install_instance_files() {
     thelounge-converge.timer \
     thelounge-spot-drain.service \
     thelounge-rightsize-watchdog.timer \
+    thelounge-fit-watchdog.timer \
     thelounge-health-watchdog.timer \
     thelounge-disk-metric.timer \
     thelounge-status.service
@@ -295,6 +300,10 @@ export THELOUNGE_HOME=$THELOUNGE_HOME
 export ASG_NAME=$ASG_NAME
 export EBS_VOLUME_ID=$EBS_VOLUME_ID
 export RIGHTSIZE_MIN_UPTIME_HOURS=$RIGHTSIZE_MIN_UPTIME_HOURS
+export MEMORY_MIB_MIN=$MEMORY_MIB_MIN
+export MEMORY_MIB_MAX=$MEMORY_MIB_MAX
+export MEMORY_FLOOR_FUNCTION=$MEMORY_FLOOR_FUNCTION
+export ALARM_TOPIC_ARN=$ALARM_TOPIC_ARN
 export AWS_USE_DUALSTACK_ENDPOINT=true
 ENV
   mv "$INSTANCE_ENV.tmp" "$INSTANCE_ENV"

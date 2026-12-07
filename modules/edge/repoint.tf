@@ -2,7 +2,7 @@
 # running instance.
 module "repoint" {
   count  = var.enable_public_ipv4 ? 0 : 1
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/vpc-origin-repoint?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/vpc-origin-repoint?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
 
   name                  = "thelounge"
   region                = var.region

@@ -22,6 +22,9 @@ variables {
   rightsize_schedule         = "daily"
   rightsize_min_uptime_hours = 24
   region                     = "us-east-1"
+  memory_mib                 = { min = 512, max = 2048 }
+  alarm_topic_arn            = "arn:aws:sns:us-east-1:123456789012:thelounge-alerts"
+  memory_floor_function_name = "thelounge-prod-memory-floor"
 }
 
 run "unpinned_seeds_each_template_from_the_latest_release" {

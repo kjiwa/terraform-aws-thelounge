@@ -1,25 +1,17 @@
 locals {
-  # 512 MiB floor: boot headroom above The Lounge's ~200MB idle footprint
-  # plus the 1G swap file, not steady-state sizing. Nitro-only is a hard
-  # requirement: user_data finds the data volume by NVMe controller serial
-  # and the launch template sets ebs_optimized = true, neither of which
-  # works on Xen. Allow-lists stop at .small -- The Lounge never needs more.
-  # The rightsize watchdog replaces the instance when the cheapest eligible
-  # pool costs at most 75% of its type's Spot price, since
-  # price-capacity-optimized only picks a pool at launch. The eligible types
-  # come from the ASG's own requirements, so the allow-lists are the only list.
-  derived_instance_requirements = {
-    vcpu_min             = 1
-    memory_mib_min       = 512
-    allowed_types_arm64  = ["t4g.nano", "t4g.micro", "t4g.small"]
-    allowed_types_x86_64 = ["t3.nano", "t3a.nano", "t3.micro", "t3a.micro", "t3.small", "t3a.small"]
-  }
-
-  instance_requirements = (
-    var.instance_requirements != null
-    ? var.instance_requirements
-    : local.derived_instance_requirements
-  )
+  # The 512 MiB default floor is boot headroom above The Lounge's ~200MB idle
+  # footprint plus the 1G swap file, not steady-state sizing. Nitro-only is a
+  # hard requirement: user_data finds the data volume by NVMe controller
+  # serial and the launch template sets ebs_optimized = true, neither of which
+  # works on Xen. The allow-lists stop at .small, the 2048 MiB ceiling of
+  # var.memory_mib. They are explicit types, not wildcards, because azmove.sh
+  # scores the types it reads from the group. The rightsize watchdog replaces
+  # the instance when the cheapest eligible pool costs at most 75% of its
+  # type's Spot price, since price-capacity-optimized only picks a pool at
+  # launch; the eligible types come from these requirements.
+  vcpu_min             = 1
+  allowed_types_arm64  = ["t4g.nano", "t4g.micro", "t4g.small"]
+  allowed_types_x86_64 = ["t3.nano", "t3a.nano", "t3.micro", "t3a.micro", "t3.small", "t3a.small"]
 }
 
 resource "aws_autoscaling_group" "this" {
@@ -59,13 +51,14 @@ resource "aws_autoscaling_group" "this" {
         }
         instance_requirements {
           memory_mib {
-            min = local.instance_requirements.memory_mib_min
+            min = var.memory_mib.min
+            max = var.memory_mib.max
           }
           vcpu_count {
-            min = local.instance_requirements.vcpu_min
+            min = local.vcpu_min
           }
           cpu_manufacturers      = ["amazon-web-services"]
-          allowed_instance_types = local.instance_requirements.allowed_types_arm64
+          allowed_instance_types = local.allowed_types_arm64
           burstable_performance  = "included"
         }
       }
@@ -79,13 +72,14 @@ resource "aws_autoscaling_group" "this" {
         }
         instance_requirements {
           memory_mib {
-            min = local.instance_requirements.memory_mib_min
+            min = var.memory_mib.min
+            max = var.memory_mib.max
           }
           vcpu_count {
-            min = local.instance_requirements.vcpu_min
+            min = local.vcpu_min
           }
           cpu_manufacturers      = ["intel", "amd"]
-          allowed_instance_types = local.instance_requirements.allowed_types_x86_64
+          allowed_instance_types = local.allowed_types_x86_64
           burstable_performance  = "included"
         }
       }
@@ -111,6 +105,16 @@ resource "aws_autoscaling_group" "this" {
     key                 = "Project"
     value               = local.name
     propagate_at_launch = true
+  }
+
+  # The fit watchdog on the instance moves the memory floor of both overrides
+  # between the memory_mib bounds through the memory-floor function; Terraform
+  # sets only the starting value.
+  lifecycle {
+    ignore_changes = [
+      mixed_instances_policy[0].launch_template[0].override[0].instance_requirements[0].memory_mib[0].min,
+      mixed_instances_policy[0].launch_template[0].override[1].instance_requirements[0].memory_mib[0].min,
+    ]
   }
 
   instance_refresh {

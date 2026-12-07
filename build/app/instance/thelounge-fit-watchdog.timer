@@ -1,0 +1,12 @@
+# Samples memory every five minutes; the check needs three consecutive samples
+# before it asks for more, and a day's sample each for 14 days before it asks
+# for less. No Persistent=: a missed tick self-corrects at the next one.
+[Unit]
+Description=Run thelounge memory fit check
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

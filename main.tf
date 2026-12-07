@@ -38,7 +38,7 @@ module "compute" {
   active                     = var.active
   spot_enabled               = var.spot_enabled
   cpu_credits                = var.cpu_credits
-  instance_requirements      = var.instance_requirements
+  memory_mib                 = var.memory_mib
   ami_ids                    = var.ami_ids
   subnet_id                  = module.network.subnet_id
   app_sg_id                  = module.network.app_sg_id
@@ -52,6 +52,8 @@ module "compute" {
   eip_allocation_id          = module.network.eip_allocation_id
   region                     = data.aws_region.current.region
   llm_gateway_function_arn   = one(module.llm_gateway[*].function_arn)
+  alarm_topic_arn            = module.monitoring.ops_topic_arn
+  memory_floor_function_name = local.memory_floor_function
 }
 
 module "llm_gateway" {
@@ -99,7 +101,7 @@ module "monitoring" {
 # Not with ami_ids: a pin is the operator's, so nothing may move it.
 module "ami_updater" {
   count  = var.ami_ids == null ? 1 : 0
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=a36c7937bf363df9e21226651a2c4e50c84bf82a" # v0.6.1
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
 
   name_prefix         = "thelounge-${var.env}"
   asg_name            = module.compute.asg_name
@@ -151,4 +153,16 @@ check "ident_account_names" {
     condition     = !var.ident.enabled || !anytrue([for name in nonsensitive(keys(var.thelounge_users)) : strcontains(name, "@")])
     error_message = "With ident on, IRC servers see the login account name, so an email-style thelounge_users key exposes its local part."
   }
+}
+
+# The instance may only invoke this function; it holds the permissions that
+# rewrite the group's memory floor.
+module "memory_floor" {
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/memory-floor?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
+
+  function_name       = local.memory_floor_function
+  asg_name            = module.compute.asg_name
+  launch_template_ids = module.compute.launch_template_ids
+  instance_role_arns  = [module.compute.instance_role_arn]
+  memory_mib          = var.memory_mib
 }

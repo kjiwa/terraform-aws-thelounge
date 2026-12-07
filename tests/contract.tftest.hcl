@@ -616,3 +616,84 @@ run "ident_accepts_a_plain_account_name" {
     thelounge_users = { "alice" = "hash-of-the-password" }
   }
 }
+
+run "rejects_a_memory_bound_that_is_not_a_power_of_two" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    memory_mib = { min = 768, max = 2048 }
+  }
+  expect_failures = [var.memory_mib]
+}
+
+run "rejects_a_memory_floor_above_the_ceiling" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    memory_mib = { min = 4096, max = 2048 }
+  }
+  expect_failures = [var.memory_mib]
+}
+
+run "rejects_a_memory_ceiling_above_the_largest_allowed_type" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    memory_mib = { min = 512, max = 4096 }
+  }
+  expect_failures = [var.memory_mib]
+}
+
+run "memory_bounds_default_to_nano_through_small" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  assert {
+    condition     = var.memory_mib.min == 512 && var.memory_mib.max == 2048
+    error_message = "The default bounds span t4g.nano to t4g.small."
+  }
+}
+
+run "config_objects_ship_the_vendored_memory_fit_check_and_watchdog" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  assert {
+    condition = alltrue([
+      for key in ["instance/keel-memory-fit-check.sh", "instance/thelounge-fit-watchdog.sh", "instance/thelounge-fit-watchdog.service", "instance/thelounge-fit-watchdog.timer"] :
+      contains(keys(local.config_objects), key)
+    ])
+    error_message = "The fit check and the watchdog's script and units must ship in config_objects."
+  }
+}
+
+run "memory_floor_function_is_named_for_the_environment" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    env = "prod"
+  }
+
+  assert {
+    condition     = local.memory_floor_function == "thelounge-prod-memory-floor"
+    error_message = "The function name derives from the environment."
+  }
+}

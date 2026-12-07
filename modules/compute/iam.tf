@@ -140,6 +140,22 @@ data "aws_iam_policy_document" "instance" {
     resources = ["*"]
   }
 
+  # The fit watchdog asks this function to rewrite the group's memory floor;
+  # the function holds the autoscaling and launch permissions, not the instance.
+  statement {
+    sid       = "FitInvokeMemoryFloor"
+    effect    = "Allow"
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:aws:lambda:${var.region}:${data.aws_caller_identity.current.account_id}:function:${var.memory_floor_function_name}"]
+  }
+
+  statement {
+    sid       = "FitNotify"
+    effect    = "Allow"
+    actions   = ["sns:Publish"]
+    resources = [var.alarm_topic_arn]
+  }
+
   # Self-replacement path: the watchdogs terminate the instance directly
   # rather than marking it Unhealthy (see thelounge-health-watchdog.sh).
   # Resource "*" since the instance ID is only known at runtime; the Project
