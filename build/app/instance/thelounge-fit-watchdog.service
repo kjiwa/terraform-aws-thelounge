@@ -1,0 +1,11 @@
+# Single memory-fit tick: move the instance's memory floor when measured use
+# calls for it. Driven by thelounge-fit-watchdog.timer; installed and enabled by
+# boot.
+[Unit]
+Description=thelounge memory fit
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/thelounge-fit-watchdog

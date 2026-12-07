@@ -22,6 +22,9 @@ variables {
   rightsize_schedule         = "daily"
   rightsize_min_uptime_hours = 24
   region                     = "us-east-1"
+  memory_mib                 = { min = 512, max = 2048 }
+  alarm_topic_arn            = "arn:aws:sns:us-east-1:123456789012:thelounge-alerts"
+  memory_floor_function_name = "thelounge-prod-memory-floor"
 }
 
 run "instance_may_write_only_the_deploy_acknowledgement" {
@@ -105,5 +108,49 @@ run "instance_env_exports_the_data_volume_id" {
   assert {
     condition     = strcontains(base64decode(aws_launch_template.this["arm64"].user_data), "export EBS_VOLUME_ID=$EBS_VOLUME_ID")
     error_message = "The spot drain detaches the data volume by the ID instance.env exports."
+  }
+}
+
+run "fit_watchdog_grants_are_scoped_to_the_function_and_topic" {
+  command = plan
+
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.instance.statement :
+      s.actions == toset(["lambda:InvokeFunction"]) && s.effect == "Allow"
+      && s.resources == toset(["arn:aws:lambda:us-east-1:123456789012:function:thelounge-prod-memory-floor"])
+    ])
+    error_message = "InvokeFunction must name the memory-floor function only."
+  }
+  assert {
+    condition = !anytrue([
+      for s in data.aws_iam_policy_document.instance.statement :
+      anytrue([for a in s.actions : contains(["autoscaling:UpdateAutoScalingGroup", "ec2:RunInstances", "iam:PassRole"], a)])
+    ])
+    error_message = "The instance must not update the group, launch instances or pass roles; the function does."
+  }
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.instance.statement :
+      s.actions == toset(["sns:Publish"]) && s.effect == "Allow"
+      && s.resources == toset(["arn:aws:sns:us-east-1:123456789012:thelounge-alerts"])
+    ])
+    error_message = "sns:Publish must name the alerts topic only."
+  }
+}
+
+run "instance_env_exports_the_fit_watchdog_settings" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for line in [
+        "export MEMORY_MIB_MIN=$MEMORY_MIB_MIN", "export MEMORY_MIB_MAX=$MEMORY_MIB_MAX",
+        "export ALARM_TOPIC_ARN=$ALARM_TOPIC_ARN", "export MEMORY_FLOOR_FUNCTION=$MEMORY_FLOOR_FUNCTION",
+        "readonly MEMORY_MIB_MAX=\"2048\"", "readonly MEMORY_FLOOR_FUNCTION=\"thelounge-prod-memory-floor\"",
+        "thelounge-fit-watchdog.timer",
+      ] : strcontains(base64decode(aws_launch_template.this["arm64"].user_data), line)
+    ])
+    error_message = "user_data must export the settings the fit watchdog reads and enable its timer."
   }
 }

@@ -24,15 +24,12 @@ variable "cpu_credits" {
   }
 }
 
-variable "instance_requirements" {
-  description = "Wholesale override of the ASG instance spec (see the stack root's var.instance_requirements for the full rationale). All-or-nothing: the memory floor and per-architecture type lists must not drift apart, or a floor above a listed type's memory silently filters that type out."
+variable "memory_mib" {
+  description = "Bounds in MiB on the instance's memory. Both overrides of the group take min as their initial floor and max as their ceiling; the fit watchdog moves the live floor between them. Written to instance.env."
   type = object({
-    vcpu_min             = number
-    memory_mib_min       = number
-    allowed_types_arm64  = list(string)
-    allowed_types_x86_64 = list(string)
+    min = number
+    max = number
   })
-  default = null
 }
 
 variable "ami_ids" {
@@ -106,4 +103,14 @@ variable "llm_gateway_function_arn" {
   description = "ARN of the one Lambda the instance role may invoke (iam.tf's InvokeLlmGateway statement), or null for none."
   type        = string
   default     = null
+}
+
+variable "alarm_topic_arn" {
+  description = "ARN of the SNS topic the fit watchdog publishes to. The instance may publish to this one topic."
+  type        = string
+}
+
+variable "memory_floor_function_name" {
+  description = "Name of the Lambda function the fit watchdog invokes to move the memory floor. The instance may invoke this one function."
+  type        = string
 }

@@ -1,4 +1,7 @@
 locals {
+  # A name, not the module's output: compute needs it to grant the invoke.
+  memory_floor_function = "thelounge-${var.env}-memory-floor"
+
   # Shallow merge, deliberately minimal: only what this architecture
   # requires is pinned here -- private mode, proxy trust for CloudFront,
   # bind-all for the VPC-origin ENI path, and the port the security
@@ -20,15 +23,16 @@ locals {
   # Fans out build/app/instance/* (converge/watchdog scripts and systemd
   # units) into the config_objects map under an "instance/" prefix. New
   # files dropped there ship to S3, and so to every instance's next converge
-  # tick, without touching this root. The vendored keel rightsize check
-  # ships beside them and installs as keel-rightsize-check.
+  # tick, without touching this root. The vendored keel checks ship beside
+  # them and install as keel-rightsize-check and keel-memory-fit-check.
   instance_files = merge(
     {
       for f in fileset("${path.module}/build/app/instance", "*") :
       "instance/${f}" => file("${path.module}/build/app/instance/${f}")
     },
     {
-      "instance/keel-rightsize-check.sh" = file("${path.module}/scripts/keel/rightsize-check.sh")
+      "instance/keel-rightsize-check.sh"  = file("${path.module}/scripts/keel/rightsize-check.sh")
+      "instance/keel-memory-fit-check.sh" = file("${path.module}/scripts/keel/memory-fit-check.sh")
     },
   )
 

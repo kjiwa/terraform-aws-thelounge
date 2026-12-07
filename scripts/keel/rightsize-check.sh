@@ -28,14 +28,25 @@ readonly UPTIME_FILE="${UPTIME_FILE:-/proc/uptime}"
 # tier from trading places in a loop.
 readonly PRICE_MARGIN="0.75"
 readonly MIN_PLACEMENT_SCORE=5
+# The CLI's 60 s defaults would let one stalled call outlast the caller's schedule.
+readonly AWS_CONNECT_TIMEOUT=3
+readonly AWS_READ_TIMEOUT=8
 
 log() {
-  echo "[rightsize-check] $*"
+  printf '%s\n' "[rightsize-check] $*"
 }
 
 usage() {
   echo "Usage: rightsize-check.sh REGION ASG_NAME MIN_UPTIME_HOURS" >&2
   exit 2
+}
+
+cleanup() {
+  rm -f "${REQ_FILE:-}"
+}
+
+aws_call() {
+  aws "$@" --cli-connect-timeout "$AWS_CONNECT_TIMEOUT" --cli-read-timeout "$AWS_READ_TIMEOUT"
 }
 
 # $1 = path under meta-data.
@@ -64,34 +75,48 @@ uptime_ok() {
 # space-separated. The requirements pass unchanged from
 # describe-auto-scaling-groups to get-instance-types-from-instance-requirements.
 eligible_types() {
-  _eligible_types_count="$(aws autoscaling describe-auto-scaling-groups --region "$REGION" \
+  _eligible_types_count="$(aws_call autoscaling describe-auto-scaling-groups --region "$REGION" \
     --auto-scaling-group-names "$ASG_NAME" \
     --query 'length(AutoScalingGroups[0].MixedInstancesPolicy.LaunchTemplate.Overrides)' \
     --output text)" || return 1
-  _eligible_types_req="$(mktemp)"
   _eligible_types_all=""
   _eligible_types_i=0
   while [ "$_eligible_types_i" -lt "$_eligible_types_count" ]; do
-    aws autoscaling describe-auto-scaling-groups --region "$REGION" \
+    aws_call autoscaling describe-auto-scaling-groups --region "$REGION" \
       --auto-scaling-group-names "$ASG_NAME" \
       --query "AutoScalingGroups[0].MixedInstancesPolicy.LaunchTemplate.Overrides[$_eligible_types_i].InstanceRequirements" \
-      --output json >"$_eligible_types_req" || {
-      rm -f "$_eligible_types_req"
-      return 1
-    }
-    _eligible_types_types="$(aws ec2 get-instance-types-from-instance-requirements \
+      --output json >"$REQ_FILE" || return 1
+    _eligible_types_types="$(aws_call ec2 get-instance-types-from-instance-requirements \
       --region "$REGION" \
       --architecture-types arm64 x86_64 --virtualization-types hvm \
-      --instance-requirements "file://$_eligible_types_req" \
-      --query 'InstanceTypes[].InstanceType' --output text)" || {
-      rm -f "$_eligible_types_req"
-      return 1
-    }
+      --instance-requirements "file://$REQ_FILE" \
+      --query 'InstanceTypes[].InstanceType' --output text)" || return 1
     _eligible_types_all="$_eligible_types_all $_eligible_types_types"
     _eligible_types_i=$((_eligible_types_i + 1))
   done
-  rm -f "$_eligible_types_req"
-  echo "$_eligible_types_all" | tr -s ' \t' '\n' | sort -u | tr '\n' ' '
+  printf '%s\n' "$_eligible_types_all" | tr -s ' \t' '\n' | sort -u | tr '\n' ' '
+}
+
+# $1 = own instance type, $2 = "TYPE PRICE" lines. Prints the last price listed
+# for the type, nothing when it is absent.
+own_price() {
+  awk -v own="$1" 'NF == 2 && $1 == own { price = $2 } END { print price }' <<EOF
+$2
+EOF
+}
+
+# $1 = "TYPE PRICE" lines. Prints "TYPE PRICE" of the first line cheaper than
+# every line before it, nothing for no lines.
+cheapest_pool() {
+  awk 'NF == 2 && (min == "" || $2 + 0 < min + 0) { min = $2; type = $1 } END { if (min != "") print type, min }' <<EOF
+$1
+EOF
+}
+
+# $1 = own price, $2 = candidate price. Succeeds when the candidate costs at
+# most PRICE_MARGIN of the own price.
+within_margin() {
+  awk -v own="$1" -v min="$2" -v margin="$PRICE_MARGIN" 'BEGIN { exit !(min + 0 <= own * margin) }'
 }
 
 # $1 = own instance type, $2 = AZ name. Prints "VERDICT CHEAPEST_TYPE ..." where
@@ -101,26 +126,30 @@ price_verdict() {
   [ -n "$_price_verdict_types" ] || return 1
   # Word splitting of the type list is the interface.
   # shellcheck disable=SC2086
-  _price_verdict_prices="$(aws ec2 describe-spot-price-history --region "$REGION" \
+  _price_verdict_prices="$(aws_call ec2 describe-spot-price-history --region "$REGION" \
     --availability-zone "$2" --start-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     --product-descriptions "Linux/UNIX" --instance-types $_price_verdict_types \
     --query 'SpotPriceHistory[].[InstanceType,SpotPrice]' \
     --output text)" || return 1
-  echo "$_price_verdict_prices" | awk -v own="$1" -v margin="$PRICE_MARGIN" '
-    NF == 2 {
-      if ($1 == own) own_price = $2
-      if (min_price == "" || $2 + 0 < min_price + 0) { min_price = $2; min_type = $1 }
-    }
-    END {
-      if (own_price == "" || min_price == "") { print "unknown"; exit }
-      printf "%s %s own=%s cheapest=%s\n", \
-        (min_price + 0 <= own_price * margin) ? "replace" : "stay", min_type, own_price, min_price
-    }'
+  _price_verdict_own="$(own_price "$1" "$_price_verdict_prices")" || return 1
+  _price_verdict_pool="$(cheapest_pool "$_price_verdict_prices")" || return 1
+  if [ -z "$_price_verdict_own" ] || [ -z "$_price_verdict_pool" ]; then
+    printf '%s\n' "unknown"
+    return 0
+  fi
+  _price_verdict_type="${_price_verdict_pool% *}"
+  _price_verdict_min="${_price_verdict_pool#* }"
+  _price_verdict_word="stay"
+  if within_margin "$_price_verdict_own" "$_price_verdict_min"; then
+    _price_verdict_word="replace"
+  fi
+  printf '%s %s own=%s cheapest=%s\n' "$_price_verdict_word" "$_price_verdict_type" \
+    "$_price_verdict_own" "$_price_verdict_min"
 }
 
 # $1 = type to score, $2 = AZ id. A missing or unparsable score says no.
 capacity_ok() {
-  _capacity_ok_score="$(aws ec2 get-spot-placement-scores \
+  _capacity_ok_score="$(aws_call ec2 get-spot-placement-scores \
     --instance-types "$1" \
     --target-capacity 1 \
     --single-availability-zone \
@@ -148,6 +177,12 @@ main() {
   esac
   readonly REGION="$1" ASG_NAME="$2"
 
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  REQ_FILE="$(mktemp "${TMPDIR:-/tmp}/rightsize-check.XXXXXX")"
+  readonly REQ_FILE
+
   TOKEN="$(curl -sf -m 2 -X PUT "$IMDS/api/token" \
     -H "X-aws-ec2-metadata-token-ttl-seconds: 300")"
   readonly TOKEN
@@ -172,5 +207,5 @@ main() {
 }
 
 main "$@"
-# Vendored from terraform-aws-keel v0.3.0, scripts/rightsize-check.sh. Do not edit here: change
+# Vendored from terraform-aws-keel v0.9.0, scripts/rightsize-check.sh. Do not edit here: change
 # keel and re-vendor. scripts/check-keel-drift.sh fails when this copy differs.

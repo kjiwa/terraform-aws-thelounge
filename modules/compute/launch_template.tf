@@ -47,6 +47,12 @@ resource "aws_launch_template" "this" {
     rightsize_schedule = var.rightsize_schedule
     # The watchdog's churn bound; consumed from instance.env.
     rightsize_min_uptime_hours = var.rightsize_min_uptime_hours
+    # The fit watchdog's bounds, the function it invokes and the topic it
+    # tells; consumed from instance.env.
+    memory_mib_min        = var.memory_mib.min
+    memory_mib_max        = var.memory_mib.max
+    memory_floor_function = var.memory_floor_function_name
+    alarm_topic_arn       = var.alarm_topic_arn
   }))
 
   # The Lounge runs directly under systemd (no container hop), so the
