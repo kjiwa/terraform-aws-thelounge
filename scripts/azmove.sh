@@ -213,8 +213,8 @@ cmd_rekey() {
   _cmd_rekey_key="${1:-}"
   # Default to alias/thelounge-data, the CMK keel's data-volume module creates for
   # backup.mode = cross_account. A repo constant, not a Terraform output --
-  # only resolvable once that apply has created the key (see
-  # docs/cross-account-backup.md step 5, a targeted apply before this).
+  # only resolvable once that apply has created the alias (see the appendix of
+  # docs/cross-account-backup.md, a targeted apply before this).
   [ -n "$_cmd_rekey_key" ] || _cmd_rekey_key="$(aws kms describe-key --region "$REGION" \
     --key-id alias/thelounge-data --query KeyMetadata.Arn --output text)" ||
     die "alias/thelounge-data not found; apply backup.mode = cross_account first

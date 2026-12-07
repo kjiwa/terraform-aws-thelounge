@@ -14,7 +14,8 @@ readonly ROOT="$TESTS_DIR/../.."
 
 main() {
   assert_status "no instruction targets the data key without its alias" 1 \
-    grep -rq -e '-target=.*aws_kms_key\.data' "$ROOT/docs" "$ROOT/scripts/azmove.sh"
+    grep -rq -e '-target[= ].*aws_kms_key\.data' "$ROOT/README.md" "$ROOT/docs" \
+    "$ROOT"/scripts/*.sh
   finish
 }
 
