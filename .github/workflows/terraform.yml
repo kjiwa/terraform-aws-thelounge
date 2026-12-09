@@ -5,29 +5,12 @@ name: terraform
 # needed: terraform_validate uses -backend=false, tflint only downloads its
 # ruleset plugin, and shellcheck-py bundles its own binary. A real
 # `terraform plan` (which needs state + cloud auth) is deliberately not run
-# here. .github/workflows/** is listed so workflow edits still reach the
-# actionlint hook, and the docs paths so the hygiene and README checks see doc
-# edits.
+# here. The push filter lists .github/workflows/** so workflow edits still
+# reach the actionlint hook, and the docs paths so the hygiene and README
+# checks see doc edits.
 
 on:
   pull_request:
-    paths:
-      - '*.tf'
-      - 'modules/**'
-      - 'tests/**'
-      - 'examples/**'
-      - '.tflint.hcl'
-      - 'build/app/**'
-      - 'scripts/**'
-      - 'README.md'
-      - 'docs/**'
-      - 'CHANGELOG.md'
-      - 'CONTRIBUTING.md'
-      - '.terraform-docs.yml'
-      - '.shellcheckrc'
-      - '.pre-commit-config.yaml'
-      - '.terraform-version'
-      - '.github/workflows/**'
   push:
     branches: [main, master]
     paths:

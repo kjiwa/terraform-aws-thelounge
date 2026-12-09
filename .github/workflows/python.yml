@@ -4,12 +4,6 @@ name: python
 
 on:
   pull_request:
-    paths:
-      - 'modules/llm-gateway/lambda/**'
-      - 'modules/status/plugin/**'
-      - 'modules/status/tests/**'
-      - 'requirements-dev.txt'
-      - 'pyproject.toml'
   push:
     branches: [main, master]
     paths:
