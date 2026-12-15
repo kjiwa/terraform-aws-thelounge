@@ -481,6 +481,11 @@ run "unpinned_runs_the_ami_updater" {
     condition     = length(module.ami_updater) == 1
     error_message = "ami_ids = null must run the AMI updater."
   }
+
+  assert {
+    condition     = keys(local.availability_markers) == ["ami_refresh"]
+    error_message = "The updater's refresh-reason marker must reach the availability module."
+  }
 }
 
 run "pinned_runs_no_ami_updater" {
@@ -496,6 +501,11 @@ run "pinned_runs_no_ami_updater" {
   assert {
     condition     = length(module.ami_updater) == 0
     error_message = "A pin must not run the AMI updater."
+  }
+
+  assert {
+    condition     = length(local.availability_markers) == 0
+    error_message = "A pin has no updater, so no marker may be passed."
   }
 }
 

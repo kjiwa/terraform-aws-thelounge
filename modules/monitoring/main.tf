@@ -3,11 +3,12 @@
 # host-alarms module.
 locals {
   # rightsize and backup are attributed from SSM markers this stack never writes.
+  # A forced AMI refresh is attributed from the updater's own marker (var.markers).
   planned_causes = ["deploy", "instance-refresh", "capacity-change"]
 }
 
 module "availability" {
-  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/availability?ref=ed7d8cfb428b70b25d6a72e1049242415e07f2b9" # v0.13.0
+  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/availability?ref=6f956ef794d6d7eadb177bbbdc06e0330f582021" # v0.16.0
 
   name_prefix      = "thelounge"
   metric_namespace = "TheLounge"
@@ -16,6 +17,7 @@ module "availability" {
   alert_email      = var.alert_email
   active           = var.active
   planned_causes   = local.planned_causes
+  markers          = var.markers
 
   # Named by the sibling module rather than referenced: the alarm's actions
   # use this module's topic, so a resource reference would be a cycle.
@@ -23,7 +25,7 @@ module "availability" {
 }
 
 module "host_alarms" {
-  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/host-alarms?ref=ed7d8cfb428b70b25d6a72e1049242415e07f2b9" # v0.13.0
+  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/host-alarms?ref=6f956ef794d6d7eadb177bbbdc06e0330f582021" # v0.16.0
 
   name_prefix                       = "thelounge"
   metric_namespace                  = "TheLounge"

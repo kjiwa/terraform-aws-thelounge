@@ -94,6 +94,7 @@ module "monitoring" {
   active         = var.active
   alert_email    = var.alert_email
   backup_enabled = var.backup.mode != "disabled"
+  markers        = local.availability_markers
 
   disk_alarm_used_percent = var.disk_alarm_used_percent
 }
@@ -101,7 +102,7 @@ module "monitoring" {
 # Not with ami_ids: a pin is the operator's, so nothing may move it.
 module "ami_updater" {
   count  = var.ami_ids == null ? 1 : 0
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=1cf2fdf8d2dd68dae66f18bd45818cb0f0c8e516" # v0.13.0
 
   name_prefix         = "thelounge-${var.env}"
   asg_name            = module.compute.asg_name
@@ -158,7 +159,7 @@ check "ident_account_names" {
 # The instance may only invoke this function; it holds the permissions that
 # rewrite the group's memory floor.
 module "memory_floor" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/memory-floor?ref=4fb2a0bf8dc87242c002ff27d7d5007d307cabb6" # v0.9.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/memory-floor?ref=1cf2fdf8d2dd68dae66f18bd45818cb0f0c8e516" # v0.13.0
 
   function_name       = local.memory_floor_function
   asg_name            = module.compute.asg_name

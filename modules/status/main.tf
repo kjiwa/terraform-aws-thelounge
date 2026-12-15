@@ -2,7 +2,7 @@
 # core's objects and supplies plugin/plugin.py and config.js.tpl. The root
 # attaches the origins and behaviors outputs to the distribution in modules/edge.
 module "core" {
-  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/status?ref=ed7d8cfb428b70b25d6a72e1049242415e07f2b9" # v0.13.0
+  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/status?ref=6f956ef794d6d7eadb177bbbdc06e0330f582021" # v0.16.0
 
   name_prefix      = "thelounge"
   bucket_name      = "${replace(var.primary_domain, ".", "-")}-status"
