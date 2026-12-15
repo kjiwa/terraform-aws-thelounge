@@ -2,6 +2,21 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and the project follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor release may include breaking changes.
 
+## [3.1.0] - 2026-12-15
+
+### Added
+
+- An availability email for an outage that ends in a forced AMI refresh quotes the updater's reason (the instance, its image, its age, the limit and the target). The marker is a new SSM parameter, `/thelounge-<env>/ami-updater/refresh-reason`; with `ami_ids` set there is no updater and no marker.
+
+### Changed
+
+- terraform-aws-keel v0.13.0 for every call and the vendored scripts (the scripts are unchanged since v0.9.0), and terraform-aws-status-page v0.16.0 for `status`, `availability` and `host-alarms`.
+
+### Upgrade
+
+- Run `terraform init -upgrade`.
+- The plan adds one SSM parameter and updates the updater and availability Lambdas with their policies, the status page's shell and icon objects, and no launch template, group or instance.
+
 ## [3.0.0] - 2026-12-06
 
 ### Breaking

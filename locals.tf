@@ -1,4 +1,8 @@
 locals {
+  # The updater's refresh-reason marker, so an outage email can say why the
+  # updater replaced the instance. A pin runs no updater and so has no marker.
+  availability_markers = { for updater in module.ami_updater : "ami_refresh" => updater.refresh_reason_param }
+
   # A name, not the module's output: compute needs it to grant the invoke.
   memory_floor_function = "thelounge-${var.env}-memory-floor"
 

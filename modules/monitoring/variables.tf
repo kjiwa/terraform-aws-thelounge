@@ -27,3 +27,13 @@ variable "alert_email" {
   description = "Email address that receives DOWN/RECOVERED notices. Confirm the SNS subscription email after the first apply."
   type        = string
 }
+
+variable "markers" {
+  description = "SSM parameters holding the cause-attribution markers this stack's writers keep, keyed as the availability module names them. Omit the key of a marker nothing writes."
+  type = map(object({
+    name = string
+    arn  = string
+  }))
+  default  = {}
+  nullable = false
+}
