@@ -56,7 +56,7 @@ resource "aws_route" "ipv6_egress" {
 
 # Gateway endpoint: free, and with no internet path this is the only way the
 # instance reaches S3 -- config/artifacts (the converge script) and the
-# S3-hosted dnf mirrors security updates pull from.
+# S3-hosted dnf mirrors packages install from.
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.this.id
   service_name      = "com.amazonaws.${data.aws_region.current.region}.s3"

@@ -2,6 +2,28 @@
 
 All notable changes are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/2.0.0/), and the project follows [Semantic Versioning](https://semver.org/). Until 1.0.0, a minor release may include breaking changes.
 
+## [3.2.0] - 2026-12-24
+
+### Added
+
+- `ami_update_schedule` (default `cron(0 10 * * ? *)`) sets the time of the AMI updater's one run a day, in UTC.
+
+### Changed
+
+- The AMI updater runs at 10:00 UTC by default instead of at the time of day its rule was created.
+- terraform-aws-keel v0.14.0 for every call and the vendored scripts (the scripts are unchanged). The repoint safety-net poll runs every 5 minutes instead of every minute, so whatever the instance-running run misses or defers (a missed event, an origin still deploying when its wait ran out, a secondary role that backed off, the sweep) waits up to 5 minutes.
+- terraform-aws-status-page v0.17.0 for `status`, `availability` and `host-alarms`. The CloudWatch dashboard is no longer created, and the availability canary runs with 512 MB instead of 128.
+
+### Removed
+
+- The `dnf-automatic` setup in user-data, and the wait for the app that preceded it. The setup had no effect: Amazon Linux 2023 locks `dnf` to the AMI's repository version, so it never saw an update published after the AMI. A new image is the only thing that patches the host.
+
+### Upgrade
+
+- Run `terraform init -upgrade`, then `terraform plan`.
+- The plan changes `user_data`, so the launch templates take a new version and the apply replaces the instance once; the site is down for about 5 to 8 minutes.
+- The plan destroys the `thelounge-availability` dashboard and changes two EventBridge schedules in place.
+
 ## [3.1.0] - 2026-12-15
 
 ### Added

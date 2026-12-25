@@ -1,6 +1,6 @@
 # Recorder (canary, alerts topic, episodes and Spot logs, change log) lives in
-# the status-page core; backup alerts, the disk alarm and the dashboard in its
-# host-alarms module.
+# the status-page core; backup alerts and the disk alarm in its host-alarms
+# module.
 locals {
   # rightsize and backup are attributed from SSM markers this stack never writes.
   # A forced AMI refresh is attributed from the updater's own marker (var.markers).
@@ -8,7 +8,7 @@ locals {
 }
 
 module "availability" {
-  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/availability?ref=6f956ef794d6d7eadb177bbbdc06e0330f582021" # v0.16.0
+  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/availability?ref=d8fb6e77fc86f484c7f8038b3dadcacdb218ac49" # v0.17.0
 
   name_prefix      = "thelounge"
   metric_namespace = "TheLounge"
@@ -25,7 +25,7 @@ module "availability" {
 }
 
 module "host_alarms" {
-  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/host-alarms?ref=6f956ef794d6d7eadb177bbbdc06e0330f582021" # v0.16.0
+  source = "git::https://github.com/kjiwa/terraform-aws-status-page.git//modules/host-alarms?ref=d8fb6e77fc86f484c7f8038b3dadcacdb218ac49" # v0.17.0
 
   name_prefix                       = "thelounge"
   metric_namespace                  = "TheLounge"

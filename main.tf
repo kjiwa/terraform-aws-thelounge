@@ -102,13 +102,14 @@ module "monitoring" {
 # Not with ami_ids: a pin is the operator's, so nothing may move it.
 module "ami_updater" {
   count  = var.ami_ids == null ? 1 : 0
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=1cf2fdf8d2dd68dae66f18bd45818cb0f0c8e516" # v0.13.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/ami-updater?ref=003512351ff3cc0b5c78aa50cc2b08d2f469115f" # v0.14.0
 
   name_prefix         = "thelounge-${var.env}"
   asg_name            = module.compute.asg_name
   launch_template_ids = module.compute.launch_template_ids
   instance_role_arns  = [module.compute.instance_role_arn]
   ami_max_age_days    = var.ami_max_age_days
+  schedule_expression = var.ami_update_schedule
   alarm_topic_arn     = module.monitoring.ops_topic_arn
 
   # The group's instance_refresh, so a forced refresh is the same in-place
@@ -159,7 +160,7 @@ check "ident_account_names" {
 # The instance may only invoke this function; it holds the permissions that
 # rewrite the group's memory floor.
 module "memory_floor" {
-  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/memory-floor?ref=1cf2fdf8d2dd68dae66f18bd45818cb0f0c8e516" # v0.13.0
+  source = "git::https://github.com/kjiwa/terraform-aws-keel.git//modules/memory-floor?ref=003512351ff3cc0b5c78aa50cc2b08d2f469115f" # v0.14.0
 
   function_name       = local.memory_floor_function
   asg_name            = module.compute.asg_name

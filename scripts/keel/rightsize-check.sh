@@ -207,5 +207,5 @@ main() {
 }
 
 main "$@"
-# Vendored from terraform-aws-keel v0.13.0, scripts/rightsize-check.sh. Do not edit here: change
+# Vendored from terraform-aws-keel v0.14.0, scripts/rightsize-check.sh. Do not edit here: change
 # keel and re-vendor. scripts/check-keel-drift.sh fails when this copy differs.
