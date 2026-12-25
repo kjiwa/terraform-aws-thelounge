@@ -16,7 +16,7 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ### Removed
 
-- The `dnf-automatic` setup in user-data. It had no effect: Amazon Linux 2023 locks `dnf` to the AMI's repository version, so it never saw an update published after the AMI.
+- The `dnf-automatic` setup in user-data, and the wait for the app that preceded it. The setup had no effect: Amazon Linux 2023 locks `dnf` to the AMI's repository version, so it never saw an update published after the AMI. A new image is the only thing that patches the host.
 
 ### Upgrade
 

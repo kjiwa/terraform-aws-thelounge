@@ -1,10 +1,10 @@
 #!/bin/sh
 # Boot glue: attach and mount the data volume, lay down swap, associate the
 # EIP if the enable_public_ipv4 hatch is on, install jq, fetch and install the
-# on-instance script/unit suite from S3, start the first converge, then wait
-# for the app. The readonly assignments below are Terraform templatefile()
-# substitutions baked in at plan time, not shell parameter expansions; the
-# rest of the script is plain POSIX sh operating on the shell copies.
+# on-instance script/unit suite from S3, then start the first converge. The
+# readonly assignments below are Terraform templatefile() substitutions baked
+# in at plan time, not shell parameter expansions; the rest of the script is
+# plain POSIX sh operating on the shell copies.
 set -eu
 
 readonly REGION="${region}"
@@ -25,8 +25,6 @@ readonly DATA_ROOT="/srv/thelounge"
 readonly THELOUNGE_HOME="/srv/thelounge/data"
 readonly DEVICE="/dev/sdf"
 readonly INSTANCE_ENV="/etc/thelounge/instance.env"
-readonly APP_WAIT_TRIES=120
-readonly APP_WAIT_SECONDS=5
 
 # Dual-stack EC2/S3 endpoints are reachable over IPv6 with no NAT/IGW; the
 # IPv4-only default endpoints are not. Every `aws` call here, and every
@@ -298,20 +296,6 @@ start_converge() {
   systemctl start --no-block thelounge-converge.service
 }
 
-# Bounded, and not a failure when it runs out: a slow or failing first
-# converge must not fail the boot.
-wait_for_app() {
-  _wait_for_app_i=0
-  while [ "$_wait_for_app_i" -lt "$APP_WAIT_TRIES" ]; do
-    if systemctl is-active --quiet thelounge; then
-      return 0
-    fi
-    _wait_for_app_i=$((_wait_for_app_i + 1))
-    [ "$_wait_for_app_i" -lt "$APP_WAIT_TRIES" ] && sleep "$APP_WAIT_SECONDS"
-  done
-  log "thelounge not active after $((APP_WAIT_TRIES * APP_WAIT_SECONDS))s; continuing"
-}
-
 main() {
   log "=== user-data start: instance $INSTANCE_ID ==="
   attach_volume
@@ -324,7 +308,6 @@ main() {
   configure_rightsize_timer
   write_instance_env
   start_converge
-  wait_for_app
   log "=== user-data complete ==="
 }
 

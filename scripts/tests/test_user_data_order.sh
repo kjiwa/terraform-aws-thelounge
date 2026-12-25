@@ -1,9 +1,8 @@
 #!/bin/sh
 # Tests for the boot order in modules/compute/user_data.sh.tftpl: jq is
-# installed before converge starts, converge starts as soon as instance.env
-# exists, and user-data ends by waiting for the app. Functions are extracted from
-# the template; every step but the one under test is a stub that records its
-# name.
+# installed before converge starts, and converge starts as soon as
+# instance.env exists. Functions are extracted from the template; every step
+# but the one under test is a stub that records its name.
 set -eu
 
 TESTS_DIR="$(
@@ -24,21 +23,12 @@ export CALLS WORK
 cat >"$WORK/bin/systemctl" <<'STUB'
 #!/bin/sh
 echo "systemctl $*" >>"$CALLS"
-if [ "$1" = is-active ]; then
-  _n="$(cat "$WORK/checks" 2>/dev/null || echo 0)"
-  echo $((_n + 1)) >"$WORK/checks"
-  [ "$_n" -ge "${ACTIVE_AFTER:-0}" ]
-fi
-STUB
-cat >"$WORK/bin/sleep" <<'STUB'
-#!/bin/sh
-echo "sleep $*" >>"$CALLS"
 STUB
 cat >"$WORK/bin/dnf" <<'STUB'
 #!/bin/sh
 echo "dnf $*" >>"$CALLS"
 STUB
-chmod +x "$WORK/bin/systemctl" "$WORK/bin/sleep" "$WORK/bin/dnf"
+chmod +x "$WORK/bin/systemctl" "$WORK/bin/dnf"
 
 extract() {
   for _extract_fn in "$@"; do
@@ -49,12 +39,10 @@ extract() {
 # run_function SNIPPET: runs SNIPPET with the extracted functions loaded.
 run_function() {
   : >"$CALLS"
-  rm -f "$WORK/checks"
   {
     echo 'set -eu'
     echo 'log() { :; }'
-    echo 'readonly APP_WAIT_TRIES=3 APP_WAIT_SECONDS=5'
-    extract install_jq start_converge wait_for_app
+    extract install_jq start_converge
     echo "$1"
   } >"$WORK/run.sh"
   PATH="$WORK/bin:$PATH" sh "$WORK/run.sh"
@@ -67,7 +55,7 @@ test_main_order() {
     echo 'log() { :; }'
     for _step in attach_volume mount_data_volume setup_swap associate_eip install_jq \
       fetch_instance_files install_instance_files configure_rightsize_timer \
-      write_instance_env start_converge wait_for_app; do
+      write_instance_env start_converge; do
       echo "$_step() { echo $_step >>\"\$CALLS\"; }"
     done
     extract main
@@ -84,8 +72,7 @@ fetch_instance_files
 install_instance_files
 configure_rightsize_timer
 write_instance_env
-start_converge
-wait_for_app" "$(cat "$CALLS")"
+start_converge" "$(cat "$CALLS")"
 }
 
 test_converge_starts_without_blocking() {
@@ -106,27 +93,11 @@ test_install_jq_installs_when_missing() {
   assert_eq "dnf call" "dnf install -y jq" "$(cat "$CALLS")"
 }
 
-test_wait_for_app_returns_once_active() {
-  ACTIVE_AFTER=1 run_function wait_for_app
-  assert_eq "polls until active" "systemctl is-active --quiet thelounge
-sleep 5
-systemctl is-active --quiet thelounge" "$(cat "$CALLS")"
-}
-
-test_wait_for_app_gives_up_without_failing() {
-  _status=0
-  ACTIVE_AFTER=99 run_function wait_for_app || _status=$?
-  assert_eq "exit status" "0" "$_status"
-  assert_eq "three checks" "3" "$(grep -c 'is-active' "$CALLS")"
-}
-
 main() {
   test_main_order
   test_converge_starts_without_blocking
   test_install_jq_skips_when_present
   test_install_jq_installs_when_missing
-  test_wait_for_app_returns_once_active
-  test_wait_for_app_gives_up_without_failing
   finish
 }
 
