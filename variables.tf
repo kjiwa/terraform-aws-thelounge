@@ -101,6 +101,12 @@ variable "ami_max_age_days" {
   }
 }
 
+variable "ami_update_schedule" {
+  description = "EventBridge schedule expression, in UTC, for the AMI updater's one run a day. A forced refresh starts then. Ignored with ami_ids."
+  type        = string
+  default     = "cron(0 10 * * ? *)"
+}
+
 variable "rightsize_schedule" {
   description = "systemd OnCalendar expression for the rightsize watchdog's schedule (replacement when the cheapest eligible Spot pool costs at most 75% of the current type's price). Accepts a timezone suffix (e.g. \"*-*-* 17:00:00 Europe/Berlin\") to track DST. Applied via a user-data timer drop-in, so a change takes effect on the next instance replacement. Spot only."
   type        = string

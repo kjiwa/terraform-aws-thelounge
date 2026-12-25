@@ -1,8 +1,8 @@
 #!/bin/sh
 # Boot glue: attach and mount the data volume, lay down swap, associate the
 # EIP if the enable_public_ipv4 hatch is on, install jq, fetch and install the
-# on-instance script/unit suite from S3, start the first converge, then turn
-# on unattended security updates once the app is up. The readonly assignments below are Terraform templatefile()
+# on-instance script/unit suite from S3, start the first converge, then wait
+# for the app. The readonly assignments below are Terraform templatefile()
 # substitutions baked in at plan time, not shell parameter expansions; the
 # rest of the script is plain POSIX sh operating on the shell copies.
 set -eu
@@ -166,24 +166,6 @@ install_jq() {
   dnf install -y jq || log "jq install failed; converge will retry"
 }
 
-# dnf-automatic applies security updates unattended on its own timer.
-# Failure here is logged and swallowed, not fatal to boot -- serving The
-# Lounge outranks patching promptness, and the timer retries on its own
-# schedule regardless.
-enable_security_updates() {
-  log "Installing dnf-automatic..."
-  if dnf install -y dnf-automatic; then
-    # Defaults are upgrade_type=default (every package) and
-    # apply_updates=no (download only); neither is "unattended security
-    # updates".
-    sed -i 's/^upgrade_type = .*/upgrade_type = security/' /etc/dnf/automatic.conf
-    sed -i 's/^apply_updates = .*/apply_updates = yes/' /etc/dnf/automatic.conf
-    systemctl enable --now dnf-automatic.timer
-  else
-    log "dnf-automatic install failed; continuing without unattended security updates"
-  fi
-}
-
 # config/instance/ holds every on-instance script and unit, rendered to S3
 # from build/app/instance/ by the same apply that creates this instance --
 # but the two resources have no explicit ordering, so retry rather than
@@ -257,9 +239,8 @@ CONF
 
 # thelounge-rightsize-watchdog.timer ships with a default schedule;
 # rightsize_schedule overrides it via a drop-in, keeping the unit
-# file itself env-agnostic. Two soft-fail guards, same principle as
-# enable_security_updates above: a missing unit or an invalid expression
-# keeps the shipped default rather than brick the boot.
+# file itself env-agnostic. Two soft-fail guards: a missing unit or an
+# invalid expression keeps the shipped default rather than brick the boot.
 configure_rightsize_timer() {
   _configure_rightsize_timer_unit="thelounge-rightsize-watchdog.timer"
 
@@ -317,8 +298,8 @@ start_converge() {
   systemctl start --no-block thelounge-converge.service
 }
 
-# Bounded, and not a failure when it runs out: patching must still be set up
-# if the first converge is slow or failing.
+# Bounded, and not a failure when it runs out: a slow or failing first
+# converge must not fail the boot.
 wait_for_app() {
   _wait_for_app_i=0
   while [ "$_wait_for_app_i" -lt "$APP_WAIT_TRIES" ]; do
@@ -344,7 +325,6 @@ main() {
   write_instance_env
   start_converge
   wait_for_app
-  enable_security_updates
   log "=== user-data complete ==="
 }
 

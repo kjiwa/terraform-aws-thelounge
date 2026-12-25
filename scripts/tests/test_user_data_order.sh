@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests for the boot order in modules/compute/user_data.sh.tftpl: jq is
 # installed before converge starts, converge starts as soon as instance.env
-# exists, and dnf-automatic waits for the app. Functions are extracted from
+# exists, and user-data ends by waiting for the app. Functions are extracted from
 # the template; every step but the one under test is a stub that records its
 # name.
 set -eu
@@ -67,7 +67,7 @@ test_main_order() {
     echo 'log() { :; }'
     for _step in attach_volume mount_data_volume setup_swap associate_eip install_jq \
       fetch_instance_files install_instance_files configure_rightsize_timer \
-      write_instance_env start_converge wait_for_app enable_security_updates; do
+      write_instance_env start_converge wait_for_app; do
       echo "$_step() { echo $_step >>\"\$CALLS\"; }"
     done
     extract main
@@ -85,8 +85,7 @@ install_instance_files
 configure_rightsize_timer
 write_instance_env
 start_converge
-wait_for_app
-enable_security_updates" "$(cat "$CALLS")"
+wait_for_app" "$(cat "$CALLS")"
 }
 
 test_converge_starts_without_blocking() {

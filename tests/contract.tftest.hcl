@@ -488,6 +488,37 @@ run "unpinned_runs_the_ami_updater" {
   }
 }
 
+# A module's resources cannot be addressed from here, so these two hold the
+# input; the rule that reads it is keel's to test.
+run "ami_update_schedule_defaults_to_a_quiet_hour" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+
+  assert {
+    condition     = var.ami_update_schedule == "cron(0 10 * * ? *)"
+    error_message = "The AMI updater must run at 10:00 UTC by default."
+  }
+}
+
+run "ami_update_schedule_accepts_another_time" {
+  command = plan
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
+  variables {
+    ami_update_schedule = "cron(30 12 * * ? *)"
+  }
+
+  assert {
+    condition     = var.ami_update_schedule == "cron(30 12 * * ? *)" && length(module.ami_updater) == 1
+    error_message = "ami_update_schedule must accept another time of day."
+  }
+}
+
 run "pinned_runs_no_ami_updater" {
   command = plan
   providers = {
