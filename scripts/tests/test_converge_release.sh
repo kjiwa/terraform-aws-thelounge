@@ -40,7 +40,7 @@ STUB
 chmod +x "$WORK/bin/aws"
 
 reset() {
-  rm -rf "$WORK/opt" "$STUB"
+  rm -rf "${WORK:?}/opt" "$STUB"
   mkdir -p "$RELEASES" "$STUB/get/artifacts"
 }
 
